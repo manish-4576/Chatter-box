@@ -11,12 +11,12 @@ const io = new Server(server);
 // Serve frontend
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Multer setup
+// Multer setup for uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, 'uploads/'),
   filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
 });
-const upload = multer({ storage, limits: { fileSize: 20 * 1024 * 1024 } }); // 20 MB max
+const upload = multer({ storage, limits: { fileSize: 20 * 1024 * 1024 } }); // 20MB max
 
 // Serve uploaded files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -35,7 +35,7 @@ function addMessage(msg) {
   if (messageHistory.length > MAX_HISTORY) messageHistory.shift();
 }
 
-// Socket.IO
+// Socket.IO events
 io.on('connection', (socket) => {
   socket.data.username = 'Anonymous';
   socket.data.room = null;
@@ -49,8 +49,8 @@ io.on('connection', (socket) => {
     if (roomName) {
       socket.join(roomName);
       socket.data.room = roomName;
-      const history = messageHistory.filter(m => m.room === roomName);
-      ack && ack(history);
+      ack && ack([]); // No history on rejoin
+
     }
   });
 
