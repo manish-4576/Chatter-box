@@ -1,4 +1,6 @@
 // server.js
+const multer = require('multer');
+
 const express = require('express');
 const http = require('http');
 const path = require('path');
@@ -8,8 +10,23 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+
 // Serve static frontend files from "public"
 app.use(express.static(path.join(__dirname, 'public')));
+// Multer setup for file uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, 'uploads/'), // make sure this folder exists
+  filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 20 * 1024 * 1024 } // 20 MB max
+});
+
+// Serve uploaded files statically
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 
 // In-memory storage for last N messages (simple history)
 const MAX_HISTORY = 200;
@@ -28,8 +45,45 @@ app.get('/api/history', (req, res) => {
   }
   res.json(messageHistory);
 });
+app.post('/upload', upload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+  // Return file URL for frontend
+  res.json({ url: `/uploads/${req.file.filename}` });
+});
+
 
 io.on('connection', (socket) => {
+  socket.on('chatMessage', (data) => {
+  let msg;
+
+  if (typeof data === 'string') {
+    // normal text message
+    msg = {
+      username: socket.data.username,
+      text: data,
+      time: new Date().toISOString(),
+      room: socket.data.room
+    };
+  } else if (data.type === 'file') {
+    // file message
+    msg = {
+      username: socket.data.username,
+      text: '',
+      fileUrl: data.url,
+      type: 'file',
+      time: new Date().toISOString(),
+      room: socket.data.room
+    };
+  }
+
+  // store message in history
+  messageHistory.push(msg);
+  if (messageHistory.length > MAX_HISTORY) messageHistory.shift();
+
+  if (msg.room) io.to(msg.room).emit('chatMessage', msg);
+  else io.emit('chatMessage', msg);
+});
+
   // attach default meta
   socket.data.username = 'Anonymous';
   socket.data.room = null;

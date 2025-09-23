@@ -26,9 +26,18 @@
         <h2 id="roomTitle">Global Chat</h2>
       </div>
       <div class="chat-box" id="chatBox"></div>
+      
+      <!-- Chat input area -->
       <div class="chat-input">
+        <!-- Text message input -->
         <input type="text" id="messageInput" placeholder="Type a message...">
         <button id="sendBtn">Send</button>
+
+        <!-- File upload input -->
+        <form id="uploadForm" style="display:inline-block; margin-left:10px;">
+          <input type="file" id="fileInput" accept="image/*,video/*,audio/*">
+          <button type="submit">Send File</button>
+        </form>
       </div>
     </div>
   </div>
