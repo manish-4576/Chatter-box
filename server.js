@@ -45,12 +45,20 @@ io.on('connection', (socket) => {
   });
 
   socket.on('joinRoom', (roomName, ack) => {
-    if (socket.data.room) socket.leave(socket.data.room);
+    if (socket.data.room) {
+      socket.leave(socket.data.room);
+      // 🔔 Notify previous room
+      io.to(socket.data.room).emit('systemMessage', `${socket.data.username} left the room.`);
+    }
+
     if (roomName) {
       socket.join(roomName);
       socket.data.room = roomName;
-      ack && ack([]); // No history on rejoin
 
+      // 🔔 Notify new room
+      io.to(roomName).emit('systemMessage', `${socket.data.username} joined the room.`);
+
+      ack && ack([]); // No history on rejoin
     }
   });
 
@@ -76,6 +84,13 @@ io.on('connection', (socket) => {
     addMessage(msg);
     if (msg.room) io.to(msg.room).emit('chatMessage', msg);
     else io.emit('chatMessage', msg);
+  });
+
+  socket.on('disconnect', () => {
+    if (socket.data.room) {
+      // 🔔 Notify current room on disconnect
+      io.to(socket.data.room).emit('systemMessage', `${socket.data.username} disconnected.`);
+    }
   });
 });
 
