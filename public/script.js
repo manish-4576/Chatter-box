@@ -2,31 +2,25 @@ const socket = io();
 let currentRoom = "global";
 
 // Elements
-const roomList = document.getElementById("roomList");
-const chatBox = document.getElementById("chatBox");
-const messageInput = document.getElementById("messageInput");
-const sendBtn = document.getElementById("sendBtn");
-const roomTitle = document.getElementById("roomTitle");
-const sidebar = document.getElementById("sidebar");
-const menuBtn = document.getElementById("menuBtn");
-
-// File upload elements
-const uploadForm = document.getElementById("uploadForm");
-const fileInput = document.getElementById("fileInput");
+const chatBox = document.getElementById('chatBox');
+const messageInput = document.getElementById('messageInput');
+const sendBtn = document.getElementById('sendBtn');
+const fileInput = document.getElementById('fileInput');
+const roomList = document.getElementById('roomList');
+const roomTitle = document.getElementById('roomTitle');
+const sidebar = document.getElementById('sidebar');
+const menuBtn = document.getElementById('menuBtn');
 
 // Ask username
 let username = prompt("Enter your name:") || "Anonymous";
 socket.emit("setUsername", username);
 
 // Function to render messages
-function addMessage(msg, type = "user") {
-  const div = document.createElement("div");
-  div.classList.add("message");
+function addMessage(msg) {
+  const div = document.createElement('div');
+  div.classList.add('message');
 
-  if (type === "system") {
-    div.classList.add("system");
-    div.textContent = msg;
-  } else if (msg.type === "file" && msg.fileUrl) {
+  if (msg.type === 'file') {
     const ext = msg.fileUrl.split('.').pop().toLowerCase();
     if (['png','jpg','jpeg','gif'].includes(ext)) {
       div.innerHTML = `<strong>${msg.username}:</strong><br><img src="${msg.fileUrl}" style="max-width:200px;">`;
@@ -45,22 +39,20 @@ function addMessage(msg, type = "user") {
   chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-// Handle send text message
-sendBtn.addEventListener("click", () => {
+// Send text messages
+sendBtn.addEventListener('click', () => {
   const text = messageInput.value.trim();
-  if (text) {
-    socket.emit("chatMessage", text);
-    messageInput.value = "";
-  }
+  if (!text) return;
+  socket.emit('chatMessage', text);
+  messageInput.value = '';
 });
 
-messageInput.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") sendBtn.click();
+messageInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') sendBtn.click();
 });
 
-// Handle file upload
-uploadForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
+// Send file when selected
+fileInput.addEventListener('change', async () => {
   const file = fileInput.files[0];
   if (!file) return;
 
@@ -70,44 +62,42 @@ uploadForm.addEventListener("submit", async (e) => {
   try {
     const res = await fetch('/upload', { method: 'POST', body: formData });
     const data = await res.json();
-    if (data.url) {
-      socket.emit("chatMessage", { type: 'file', url: data.url });
-    }
-    fileInput.value = "";
+    if (data.url) socket.emit('chatMessage', { type: 'file', url: data.url });
+    fileInput.value = ''; // reset file input
   } catch (err) {
-    console.error("File upload failed:", err);
+    console.error('File upload failed', err);
   }
 });
 
-// Switch room
-roomList.addEventListener("click", (e) => {
-  if (e.target.tagName === "LI") {
-    document.querySelectorAll("#roomList li").forEach(li => li.classList.remove("active"));
-    e.target.classList.add("active");
+// Room switching
+roomList.addEventListener('click', (e) => {
+  if (e.target.tagName === 'LI') {
+    document.querySelectorAll('#roomList li').forEach(li => li.classList.remove('active'));
+    e.target.classList.add('active');
 
     currentRoom = e.target.dataset.room;
     roomTitle.textContent = e.target.textContent;
 
-    socket.emit("joinRoom", currentRoom, (history) => {
-      chatBox.innerHTML = "";
+    socket.emit('joinRoom', currentRoom, (history) => {
+      chatBox.innerHTML = '';
       history.forEach(m => addMessage(m));
     });
 
-    sidebar.classList.remove("active");
+    sidebar.classList.remove('active'); // close sidebar on mobile
   }
 });
 
-// Sidebar toggle (for mobile)
-menuBtn.addEventListener("click", () => {
-  sidebar.classList.toggle("active");
+// Sidebar toggle for mobile
+menuBtn.addEventListener('click', () => {
+  sidebar.classList.toggle('active');
 });
 
 // Socket.io events
-socket.on("chatMessage", (msg) => addMessage(msg));
-socket.on("systemMessage", (msg) => addMessage(msg, "system"));
+socket.on('chatMessage', (msg) => addMessage(msg));
+socket.on('systemMessage', (msg) => addMessage({ text: msg, username: 'System' }));
 
 // Join default room on load
-socket.emit("joinRoom", currentRoom, (history) => {
-  chatBox.innerHTML = "";
+socket.emit('joinRoom', currentRoom, (history) => {
+  chatBox.innerHTML = '';
   history.forEach(m => addMessage(m));
 });

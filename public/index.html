@@ -5,6 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Realtime Chat App</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* Quick inline styles for chat input layout */
+    .chat-input {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      gap: 5px;
+      border-top: 1px solid #ccc;
+    }
+    .chat-input input[type="text"] {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    .chat-input button.send-btn {
+      padding: 8px 12px;
+      border: none;
+      background-color: #007bff;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .chat-input button.send-btn:hover {
+      background-color: #0056b3;
+    }
+    .chat-input label.file-label {
+      display: inline-block;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 5px;
+      background-color: #eee;
+      border-radius: 4px;
+    }
+    .chat-input input[type="file"] {
+      display: none;
+    }
+  </style>
 </head>
 <body>
   <div class="app-container">
@@ -31,13 +69,11 @@
       <div class="chat-input">
         <!-- Text message input -->
         <input type="text" id="messageInput" placeholder="Type a message...">
-        <button id="sendBtn">Send</button>
+        <button id="sendBtn" class="send-btn">Send</button>
 
-        <!-- File upload input -->
-        <form id="uploadForm" style="display:inline-block; margin-left:10px;">
-          <input type="file" id="fileInput" accept="image/*,video/*,audio/*">
-          <button type="submit">Send File</button>
-        </form>
+        <!-- File upload input as icon -->
+        <label class="file-label" for="fileInput">📎</label>
+        <input type="file" id="fileInput" accept="image/*,video/*,audio/*">
       </div>
     </div>
   </div>
